@@ -21,11 +21,13 @@ cd zotero-server-stack
 
 Requires Linux with Docker (Compose v2), `openssl` and `curl`. The installer generates secrets, prompts for a Zotero user ID and API key (both from [zotero.org/settings/keys](https://www.zotero.org/settings/keys)) and starts the MCP. Once finished, the MCP endpoint is at `http://localhost:7012/mcp`, with its bearer token in `.env`. The installer is safe to re-run.
 
-To run a second instance on the same machine, set a prefix and port before running `./install.sh`:
+Container and network names start with a prefix, `zss-` by default (`zss-zotero-mcp`), so they don't collide with anything else on the machine. A first install asks for it: Enter keeps `zss-`, another value replaces it, and `none` drops it for the bare names (`./install.sh --prefix <value>` answers without asking). It is saved as `INSTANCE_PREFIX` in `.env`. Installs from before the default keep their bare names.
+
+To run a second instance on the same machine, give it its own port before running `./install.sh`, and its own prefix when asked (e.g. `zss2-`):
 
 ```bash
 cp .env.example .env
-sed -i 's/^INSTANCE_PREFIX=.*/INSTANCE_PREFIX=test-/; s/^MCP_PORT=.*/MCP_PORT=7112/' .env
+sed -i 's/^MCP_PORT=.*/MCP_PORT=7112/' .env
 ```
 
 ## Containers

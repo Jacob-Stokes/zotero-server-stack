@@ -5,12 +5,12 @@
 #
 # Official linuxserver.io image — not built or vendored here. See
 # ../../THIRD_PARTY_NOTICES.md.
-name: ${INSTANCE_PREFIX:-}zotero-desktop
+name: ${INSTANCE_PREFIX-zss-}zotero-desktop
 
 services:
   zotero-desktop:
     image: lscr.io/linuxserver/zotero:latest
-    container_name: ${INSTANCE_PREFIX:-}zotero-desktop
+    container_name: ${INSTANCE_PREFIX-zss-}zotero-desktop
     restart: unless-stopped
     environment:
       PUID: 1000

@@ -1,4 +1,4 @@
-name: ${INSTANCE_PREFIX:-}zotero-server-stack
+name: ${INSTANCE_PREFIX-zss-}zotero-server-stack
 
 services:
   # The MCP server. Talks straight to Zotero's own cloud (api.zotero.org) —
@@ -7,7 +7,7 @@ services:
   zotero-mcp:
     build:
       context: ./services/zotero-mcp
-    container_name: ${INSTANCE_PREFIX:-}zotero-mcp
+    container_name: ${INSTANCE_PREFIX-zss-}zotero-mcp
     restart: unless-stopped
     # Passes through optional settings like MCP_OAUTH_* if set in .env.
     env_file:
