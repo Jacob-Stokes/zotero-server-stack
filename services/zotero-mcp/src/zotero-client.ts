@@ -108,6 +108,18 @@ export class ZoteroClient {
  * check — there's a race if something else modifies the item in between,
  * the same as any other "last write wins" default would have.
  */
+/**
+ * The library's current version, from the Last-Modified-Version header.
+ * Library-wide writes such as deleting a tag need it in
+ * If-Unmodified-Since-Version: omitting the header is a 428 and "*" a 400.
+ */
+export async function libraryVersion(client: ZoteroClient): Promise<number> {
+  const { headers } = await client.get(client.userPath("/items?limit=1&format=versions"));
+  const v = Number(headers.get("Last-Modified-Version"));
+  if (!Number.isFinite(v) || v <= 0) throw new Error("Zotero returned no Last-Modified-Version");
+  return v;
+}
+
 export async function resolveVersion(client: ZoteroClient, path: string): Promise<number> {
   const { data } = await client.get<{ version: number }>(path);
   return data.version;

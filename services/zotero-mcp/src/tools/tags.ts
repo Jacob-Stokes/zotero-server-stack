@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ZoteroClient } from "../zotero-client.js";
-import { runBounded } from "../zotero-client.js";
+import { runBounded, libraryVersion } from "../zotero-client.js";
 
 // Library-wide tag management, as opposed to per-item tagging (which lives
 // on zotero_items: add_tags / remove_tags / bulk_tag_*).
@@ -76,11 +76,12 @@ export async function handleTags(client: ZoteroClient, input: z.infer<typeof Tag
 
     case "delete": {
       // DELETE /users/<id>/tags?tag=X — removes the tag from every item.
-      // No per-tag version to check, so no header needed. An earlier
-      // version sent "*", which Zotero's API rejects with a 400 — found by
-      // actually calling it.
+      // Needs the library version in If-Unmodified-Since-Version: without
+      // the header Zotero returns 428, and "*" is a 400.
       const params = new URLSearchParams({ tag: input.tag });
-      await client.delete(client.userPath(`/tags?${params}`));
+      await client.delete(client.userPath(`/tags?${params}`), {
+        "If-Unmodified-Since-Version": String(await libraryVersion(client)),
+      });
       return { deleted_tag: input.tag };
     }
 
