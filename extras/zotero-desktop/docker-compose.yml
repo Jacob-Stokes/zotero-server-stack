@@ -1,7 +1,7 @@
 # Optional: Zotero's real desktop app, in a browser tab. Not needed for the
 # MCP — it talks to Zotero's cloud directly and works with or without this.
 # Add this only if you also want a GUI to browse/organise the library, or to
-# open PDFs (the MCP can't return attachment file bytes; see the root README).
+# open PDFs (the MCP returns text, not PDF files; see the root README).
 #
 # Official linuxserver.io image — not built or vendored here. See
 # ../../THIRD_PARTY_NOTICES.md.

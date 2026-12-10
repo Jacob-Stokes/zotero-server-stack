@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { ZoteroClient } from "../zotero-client.js";
 
-// Zotero attachments as exposed via the web API. For actual file bytes
-// we rely on Zotero's own fulltext indexing — the desktop extracts
-// PDF text and syncs just the index (not the file) to zotero.org.
+// Zotero attachments as exposed via the web API. Rather than PDF bytes,
+// this reads Zotero's own fulltext index — the desktop extracts PDF text
+// and syncs the index to zotero.org. (Markdown variants: tools/fulltext.ts.)
 // The web API then serves that text via /items/<attachment-key>/fulltext,
 // which is the right shape for agent reading (no 1MB MCP resource cap,
 // no binary transport, no filesystem mount needed).
@@ -16,7 +16,8 @@ export const ATTACHMENTS_TOOL = {
   description: [
     "Work with files attached to Zotero items (PDFs, HTML snapshots). Actions:",
     "• list — show attachments for an item (filename, type, link mode, etc.). Pass the parent item key.",
-    "• get_text — fetch the extracted full text of a PDF/HTML attachment for reading/summarization. Pass either attachment_key directly, or parent item_key + index (defaults to first attachment of the item). Returns the indexed content + page count.",
+    "For reading papers prefer zotero_fulltext (structured Markdown when available).",
+    "• get_text — fetch Zotero's own plain extracted full text of a PDF/HTML attachment for reading/summarization. Pass either attachment_key directly, or parent item_key + index (defaults to first attachment of the item). Returns the indexed content + page count.",
     "Extraction happens on the Zotero desktop and is synced via zotero.org's fulltext index — the actual file bytes never leave your server. If `get_text` returns empty content, the item either hasn't been indexed yet (needs to open in desktop) or is a scanned/image-only PDF.",
   ].join(" "),
 } as const;

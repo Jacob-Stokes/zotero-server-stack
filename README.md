@@ -42,7 +42,7 @@ Optional, not installed by `./install.sh`:
 
 | Container | Job |
 |---|---|
-| [`zotero-desktop`](extras/zotero-desktop) | The real Zotero app in a browser tab. Useful for browsing the library visually or opening a PDF — the MCP can't return file bytes (see [Tools](#tools)). Set up separately; the MCP works fully without it. |
+| [`zotero-desktop`](extras/zotero-desktop) | The real Zotero app in a browser tab. Useful for browsing the library visually or opening a PDF — the MCP returns text, not PDF files (see [Tools](#tools)). Set up separately; the MCP works fully without it. |
 
 ## Reaching the MCP
 
@@ -69,11 +69,19 @@ All tool names start with `zotero_`.
 |---|---|
 | `zotero_items` | Search, list, and full CRUD on items — single or bulk (up to 50 at a time), including tags and collection moves |
 | `zotero_collections` | List, browse as a tree, and manage collections (folders) |
-| `zotero_attachments` | List an item's attachments and read their extracted full text |
+| `zotero_attachments` | List an item's attachments and read Zotero's own extracted text |
+| `zotero_fulltext` | Read a paper's full text as Markdown when a converted `.md` is attached, otherwise as Zotero's extracted text. Long texts are paged |
 | `zotero_notes` | Read, add, update and delete notes, standalone or attached to an item — requires "Allow notes access" on the API key (see below) |
 | `zotero_tags` | Library-wide tag listing, search, rename and delete |
 
-**No attachment file bytes.** Zotero's Web API doesn't serve the actual PDF/file content — only metadata and, once Zotero desktop has indexed it, the extracted full text. `zotero_attachments` returns that text, which is enough for an MCP client to read and summarize a paper. To open the file itself, use [`extras/zotero-desktop`](extras/zotero-desktop) or any other Zotero app.
+**Full text and files.** The MCP returns text, not PDF files. Zotero's Web API serves attachment files only when they are synced through Zotero Storage. Files synced over WebDAV and linked files (for example ones moved to a cloud-drive folder by ZotMoov) are not available through the API, so only their metadata and Zotero's extracted text can be read. To open a PDF itself, use [`extras/zotero-desktop`](extras/zotero-desktop) or any other Zotero app.
+
+`zotero_fulltext` has two variants:
+
+- `markdown`: a Markdown attachment stored next to the PDF in Zotero Storage, with the same file name and a `.md` extension. This stack does not create these; a converter such as [Docling](https://github.com/docling-project/docling) can, run separately. If the file starts with YAML frontmatter, `pass: full` or `pass: fast` is reported as `quality`, along with `formulas`, `converter` and `converted`.
+- `zotero_index`: the plain text Zotero desktop extracts and syncs. It is available only after a Zotero client has indexed the PDF.
+
+`get` returns `markdown` by default and falls back to `zotero_index` when there is no Markdown, saying which it used. `zotero_items` search and list results include `fulltext.markdown`, read from the item tags `docling:full`, `docling:fast` and `docling:failed` (or `none` without them), and `get` on an item lists exactly which variants exist.
 
 **Notes need a separate permission.** An API key's "Allow library access" does not cover notes; "Allow notes access" is a separate checkbox when creating the key. Without it, Zotero's API reports `zotero_notes add`/`bulk_add` as successful, with a real key and version number, but the note is never saved. There is no error and nothing appears in the library or the trash. If added notes are missing, check the key's permissions at [zotero.org/settings/keys](https://www.zotero.org/settings/keys).
 

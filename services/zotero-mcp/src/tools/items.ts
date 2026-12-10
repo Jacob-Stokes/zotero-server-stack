@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ZoteroClient } from "../zotero-client.js";
 import { runBounded, resolveVersion } from "../zotero-client.js";
+import { describeVariants, markdownHint } from "./fulltext.js";
 
 // Zotero item types per https://api.zotero.org/itemTypes — enumerating the
 // common ones for agent UX. Less-common types can still be used via a
@@ -22,6 +23,7 @@ export const ITEMS_TOOL = {
     "Collection ops: add_to_collection / remove_from_collection / move_to_collection (single) + bulk_move_to_collection (many)",
     "Updates accept both schema'd fields (title, creators, DOI, tags, collections, etc.) AND arbitrary extras via `extra_fields` (for type-specific fields like ISBN, pages, publisher, volume, issue).",
     "Item keys are 8 chars. Versions are per-item monotonic counters for optimistic concurrency.",
+    "Full text: search/list results include fulltext.markdown (full = Markdown with formulas, fast = Markdown without formulas, failed, none). get on a regular item adds fulltext_variants with exactly what is available. Read the text with zotero_fulltext.",
   ].join(" "),
 } as const;
 
@@ -197,7 +199,15 @@ export async function handleItems(client: ZoteroClient, input: z.infer<typeof It
     }
 
     case "get": {
-      const { data } = await client.get(client.userPath(`/items/${input.key}`));
+      const { data } = await client.get<any>(client.userPath(`/items/${input.key}`));
+      const type = data?.data?.itemType;
+      if (type && type !== "attachment" && type !== "note" && type !== "annotation") {
+        try {
+          return { ...data, fulltext_variants: await describeVariants(client, { item_key: input.key }) };
+        } catch (e: any) {
+          return { ...data, fulltext_variants: { error: e?.message ?? String(e) } };
+        }
+      }
       return data;
     }
 
@@ -425,6 +435,7 @@ function compactItem(item: any) {
     tags: (d.tags ?? []).map((t: any) => t.tag),
     collections: d.collections ?? [],
     added: d.dateAdded,
+    fulltext: { markdown: markdownHint((d.tags ?? []).map((t: any) => t.tag)) },
   };
 }
 

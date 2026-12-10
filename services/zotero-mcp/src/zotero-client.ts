@@ -5,6 +5,27 @@
 //
 // Docs: https://www.zotero.org/support/dev/web_api/v3/start
 
+import { inflateRawSync } from "node:zlib";
+
+/** Return the first file in a zip archive, using its central directory. */
+export function unzipFirst(buf: Buffer): Buffer {
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65_557); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("zip: end of central directory not found");
+  const cd = buf.readUInt32LE(eocd + 16);
+  if (buf.readUInt32LE(cd) !== 0x02014b50) throw new Error("zip: bad central directory");
+  const method = buf.readUInt16LE(cd + 10);
+  const size = buf.readUInt32LE(cd + 20);
+  const local = buf.readUInt32LE(cd + 42);
+  const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+  const data = buf.subarray(start, start + size);
+  if (method === 0) return data;
+  if (method === 8) return inflateRawSync(data);
+  throw new Error(`zip: unsupported compression method ${method}`);
+}
+
 export class ZoteroError extends Error {
   constructor(
     public readonly method: string,
@@ -46,7 +67,11 @@ export class ZoteroClient {
     if (!res.ok) {
       let detail: any;
       try { detail = raw ? JSON.parse(raw) : ""; } catch { detail = raw; }
-      throw new ZoteroError(method, path, res.status, detail);
+      // Key-inspection routes contain the credential in the URL. Never carry
+      // that value into logs, MCP errors, or a reflected upstream response.
+      const redact = (value: string) => value.split(this.token).join("[REDACTED]");
+      const safeDetail = JSON.parse(redact(JSON.stringify(detail)));
+      throw new ZoteroError(method, redact(path), res.status, safeDetail);
     }
     if (!raw) return { data: undefined as any, headers: res.headers };
     const ct = res.headers.get("content-type") ?? "";
@@ -59,6 +84,18 @@ export class ZoteroClient {
   put<T = any>(path: string, body: any, headers: Record<string, string> = {}) { return this.req<T>("PUT", path, body, headers); }
   patch<T = any>(path: string, body: any, headers: Record<string, string> = {}) { return this.req<T>("PATCH", path, body, headers); }
   delete<T = any>(path: string, headers: Record<string, string> = {}) { return this.req<T>("DELETE", path, undefined, headers); }
+
+  /** Download an attachment file as text (follows the redirect to file storage). */
+  async getFileText(path: string): Promise<string> {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      headers: { Authorization: `Bearer ${this.token}`, "Zotero-API-Version": "3" },
+      redirect: "follow",
+    });
+    if (!res.ok) throw new ZoteroError("GET", path, res.status, (await res.text()).slice(0, 200));
+    const buf = Buffer.from(await res.arrayBuffer());
+    // Zotero keeps some uploads as a zip holding the single file.
+    return (buf.length > 4 && buf.readUInt32LE(0) === 0x04034b50 ? unzipFirst(buf) : buf).toString("utf8");
+  }
 }
 
 /**

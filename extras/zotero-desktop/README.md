@@ -3,10 +3,10 @@
 The MCP talks to Zotero's own cloud directly, so it works with or without this. It adds:
 
 - A GUI for browsing, organising and adding papers from a browser.
-- PDF viewing. The MCP returns only an attachment's extracted text, not the file (see the root README's Tools section).
+- PDF viewing. The MCP returns text, not PDF files (see the root README's Tools section).
 - Community plugins such as Better BibTeX, translators and ZotMoov, which are not available through the Web API.
 - A target for the Zotero Connector browser extension to save into when no other Zotero client is running.
-- Continuous PDF text extraction. `zotero_attachments get_text` has text to return only after a Zotero client has indexed the PDF; this keeps indexing running when other devices are offline.
+- Continuous PDF text extraction. Zotero's extracted text (`zotero_fulltext` variant `zotero_index`, or `zotero_attachments get_text`) exists only after a Zotero client has indexed the PDF; this keeps indexing running when other devices are offline.
 
 It uses the [linuxserver.io Zotero image](https://github.com/linuxserver/docker-zotero), pulled at `docker compose up` rather than built or bundled here.
 

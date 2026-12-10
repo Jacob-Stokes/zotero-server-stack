@@ -1,4 +1,5 @@
 import { startMcp } from "./lib/transport.js";
+import { FULLTEXT_TOOL, FulltextInput, handleFulltext } from "./tools/fulltext.js";
 import { ZoteroClient, ZoteroError } from "./zotero-client.js";
 import { ITEMS_TOOL, ItemsInput, handleItems } from "./tools/items.js";
 import { COLLECTIONS_TOOL, CollectionsInput, handleCollections } from "./tools/collections.js";
@@ -50,12 +51,13 @@ await startMcp({
   oauth,
   instructions:
     "This is a remote MCP server over your Zotero library, via Zotero's own Web API v3 — the same cloud your Zotero apps sync through. " +
-    "Attachment file bytes aren't available here (the Web API doesn't serve them); zotero_attachments returns extracted full text instead, " +
+    "To read a paper use zotero_fulltext: Markdown when a converted .md is attached, otherwise Zotero's own extracted text, " +
     "which Zotero desktop indexes and syncs automatically.",
   tools: [
     { def: { ...ITEMS_TOOL,       inputSchema: ItemsInput },       handler: (i) => handleItems(client, i) },
     { def: { ...COLLECTIONS_TOOL, inputSchema: CollectionsInput }, handler: (i) => handleCollections(client, i) },
     { def: { ...ATTACHMENTS_TOOL, inputSchema: AttachmentsInput }, handler: (i) => handleAttachments(client, i) },
+    { def: { ...FULLTEXT_TOOL,    inputSchema: FulltextInput },    handler: (i) => handleFulltext(client, i) },
     { def: { ...NOTES_TOOL,       inputSchema: NotesInput },       handler: (i) => handleNotes(client, i) },
     { def: { ...TAGS_TOOL,        inputSchema: TagsInput },        handler: (i) => handleTags(client, i) },
   ],
